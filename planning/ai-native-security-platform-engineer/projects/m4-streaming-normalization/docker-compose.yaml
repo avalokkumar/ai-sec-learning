@@ -1,0 +1,16 @@
+# M4 lab — local stack (STUB). Redpanda is a single-binary Kafka-compatible broker (easiest for a laptop).
+# ponytail: single-node broker, no auth/TLS — lab only; production needs multi-broker + RF>=3 + SASL/mTLS.
+services:
+  redpanda:
+    image: redpandadata/redpanda:latest
+    command:
+      - redpanda start
+      - --overprovisioned --smp 1 --memory 1G --reserve-memory 0M --node-id 0 --check=false
+      - --kafka-addr PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr PLAINTEXT://localhost:9092
+    ports: ["9092:9092"]
+
+  # TODO(W14): add a Vector service running pipeline/vector.toml
+  # TODO(W15): add collectors (Fluent Bit/OTel) for syslog + filelog sources
+  # TODO(W15): add OpenSearch or Loki as the SIEM/search sink
+  # TODO(W12/W16 reuse): add Grafana/Prometheus from the M3 project for dashboards

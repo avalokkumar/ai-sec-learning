@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/canonical-event.json",
+  "title": "Canonical Security Event",
+  "description": "OCSF/ECS-inspired canonical event. All sources normalize to this (feature-008/009).",
+  "type": "object",
+  "required": ["@timestamp", "event"],
+  "properties": {
+    "@timestamp": { "type": "string", "format": "date-time", "description": "UTC RFC3339" },
+    "event": {
+      "type": "object",
+      "required": ["category", "outcome"],
+      "properties": {
+        "category": { "type": "string", "examples": ["authentication", "api", "network", "data_export"] },
+        "action": { "type": ["string", "null"] },
+        "outcome": { "type": "string", "enum": ["success", "failure", "unknown"] }
+      }
+    },
+    "user": { "type": "object", "properties": { "name": { "type": ["string", "null"] } } },
+    "source": { "type": "object", "properties": { "ip": { "type": ["string", "null"] } } },
+    "severity": { "type": "string", "enum": ["critical", "high", "medium", "low", "info"] },
+    "labels": { "type": "object", "properties": { "source_system": { "type": "string" } } }
+  },
+  "$comment": "TODO(W9/W10): extend with destination, http, geo, asset, threat-intel enrichment fields as you onboard sources."
+}

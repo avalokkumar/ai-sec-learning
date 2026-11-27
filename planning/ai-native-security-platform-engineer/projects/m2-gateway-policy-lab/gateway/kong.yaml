@@ -1,0 +1,18 @@
+# M2 lab — Kong declarative config (STUB, complete the TODOs). Ref: feature-007 §14.
+# Apply with decK:  deck gateway sync gateway/kong.yaml
+_format_version: "3.0"
+services:
+  - name: incidents
+    url: http://incidents-api.default.svc.cluster.local:80
+    routes:
+      - name: incidents-v1
+        paths: ["/v1/incidents"]
+        methods: [GET, POST, PUT, DELETE]
+    plugins:
+      # TODO(F6): add `jwt` plugin (validate token at edge, 401 on failure)
+      # TODO(F7): add `rate-limiting` plugin (e.g. minute: 60) -> 429 + Retry-After
+      # TODO(F8): add `request-transformer` (remove header X-User-Id; add X-Correlation-Id)
+      []
+  # TODO(F9): add a second service `vendor-incidents` pointing at the vendor mock,
+  #           with a request/response transformer mapping its payload to the canonical Incident,
+  #           exposed under the SAME /v1/incidents contract (e.g. via a distinct route + header).

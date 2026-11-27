@@ -1,0 +1,41 @@
+# M4 lab — streaming normalization pipeline (STUB, complete the TODOs). Ref: feature-013/014 §14.
+# Kafka logs.raw -> parse + map_source -> canonical -> redact -> logs.normalized (zstd); invalid -> logs.dlq.
+
+[sources.kafka_raw]
+type = "kafka"
+bootstrap_servers = "kafka:9092"
+group_id = "normalizer"
+topics = ["logs.raw"]
+
+[transforms.normalize]
+type = "remap"
+inputs = ["kafka_raw"]
+source = '''
+  # TODO(W14): parse .message; on failure set .__dlq = true
+  # TODO(W15): apply per-source mapping (mirror src/source_maps.py) to canonical schema
+  # TODO(W14): redact secrets/PII (del(.authorization), mask tokens)
+  .["@timestamp"] = format_timestamp!(now(), format: "%+")
+'''
+
+[transforms.route]
+type = "route"
+inputs = ["normalize"]
+route.bad = '.__dlq == true'
+
+[sinks.normalized]
+type = "kafka"
+inputs = ["route._unmatched"]
+bootstrap_servers = "kafka:9092"
+topic = "logs.normalized"
+compression = "zstd"
+encoding.codec = "json"
+
+[sinks.dlq]
+type = "kafka"
+inputs = ["route.bad"]
+bootstrap_servers = "kafka:9092"
+topic = "logs.dlq"
+encoding.codec = "json"
+
+# TODO(W14): add internal_metrics source + a sink to expose parse-failure rate + throughput.
+# TODO(W14): add a windowed aggregation (failed-login count per user, 1-min tumbling) — may need Kafka Streams/Flink.

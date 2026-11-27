@@ -1,0 +1,21 @@
+# M3 lab — OTel Collector (STUB, complete the TODOs). Ref: feature-010 §14.
+receivers:
+  otlp:
+    protocols: { grpc: {}, http: {} }
+  # TODO(W10/W11): add a syslog receiver (rfc5424) on tcp 5514
+
+processors:
+  batch: {}
+  # TODO(W11): add attributes processor to DELETE http.request.header.authorization (redact secrets)
+  # TODO(W11): add tail_sampling to keep ERROR traces + sample the rest
+
+exporters:
+  # TODO(W11): otlp/tempo (traces), prometheus (metrics), loki (logs)
+  # TODO(W11): kafka exporter -> topic otel.logs (feeds the SIEM path)
+  debug: {}
+
+service:
+  pipelines:
+    traces:  { receivers: [otlp], processors: [batch], exporters: [debug] }   # TODO: -> tempo
+    metrics: { receivers: [otlp], processors: [batch], exporters: [debug] }   # TODO: -> prometheus
+    logs:    { receivers: [otlp], processors: [batch], exporters: [debug] }   # TODO: -> loki + kafka

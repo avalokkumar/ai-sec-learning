@@ -1,0 +1,30 @@
+# M2 lab — Deployment + Service (STUB, complete the TODOs). Ref: feature-005 §14.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: incidents-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: incidents-api }
+  template:
+    metadata:
+      labels: { app: incidents-api }
+    spec:
+      containers:
+        - name: api
+          image: incidents-api:1.0.0
+          ports: [{ containerPort: 8080 }]
+          # TODO(F2): envFrom configMapRef: incidents-config and secretRef: incidents-secrets
+          # TODO(F3): add readinessProbe + livenessProbe (httpGet /healthz:8080)
+          # TODO(F3): add resources.requests and resources.limits (cpu/memory)
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: incidents-api
+spec:
+  selector: { app: incidents-api }
+  ports: [{ port: 80, targetPort: 8080 }]
+  type: ClusterIP
+# TODO(F4): create k8s/hpa.yaml (HorizontalPodAutoscaler on CPU, min 2 max 6)

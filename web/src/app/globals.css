@@ -1,0 +1,168 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-sans: var(--font-geist-sans);
+    --font-mono: var(--font-geist-mono);
+    --radius: 0.6rem;
+
+    --bg: 210 40% 99%;
+    --surface: 0 0% 100%;
+    --border: 214 20% 90%;
+    --input: 214 20% 90%;
+    --ring: 221 83% 53%;
+    --fg: 222 30% 12%;
+    --muted: 214 30% 95%;
+    --muted-fg: 220 12% 42%;
+    --accent: 221 83% 53%;
+    --accent-fg: 0 0% 100%;
+    --success: 152 60% 36%;
+    --warn: 32 90% 45%;
+    --danger: 0 72% 51%;
+  }
+
+  .dark {
+    --bg: 222 30% 8%;
+    --surface: 222 26% 11%;
+    --border: 220 18% 20%;
+    --input: 220 18% 20%;
+    --ring: 213 90% 62%;
+    --fg: 210 30% 92%;
+    --muted: 220 20% 16%;
+    --muted-fg: 218 14% 62%;
+    --accent: 213 90% 62%;
+    --accent-fg: 222 40% 10%;
+    --success: 152 55% 48%;
+    --warn: 36 92% 58%;
+    --danger: 0 72% 62%;
+  }
+
+  * {
+    @apply border-border;
+  }
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    /* next/font defines --font-geist-* on body; bind the token vars here (not :root, where they're empty). */
+    --font-sans: var(--font-geist-sans);
+    --font-mono: var(--font-geist-mono);
+    @apply bg-bg text-fg font-sans antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  /* Shiki dual-theme: default to light vars, swap under .dark */
+  .shiki,
+  .shiki span {
+    color: var(--shiki-light);
+    background-color: var(--shiki-light-bg);
+  }
+  .dark .shiki,
+  .dark .shiki span {
+    color: var(--shiki-dark);
+    background-color: var(--shiki-dark-bg);
+  }
+}
+
+/* ---- Rendered note prose (server HTML from the content pipeline) ---- */
+.prose-note {
+  @apply text-fg leading-7;
+  /* Switchable reading font (FontSwitcher sets --reading-font). Code keeps mono below. */
+  font-family: var(--reading-font, var(--font-geist-sans, system-ui, sans-serif));
+}
+.prose-note code,
+.prose-note pre,
+.prose-note kbd {
+  font-family: var(--font-geist-mono, ui-monospace, monospace);
+}
+.prose-note h2 {
+  @apply mt-10 mb-3 scroll-mt-24 border-b border-border pb-2 text-2xl font-semibold tracking-tight;
+}
+.prose-note h3 {
+  @apply mt-7 mb-2 scroll-mt-24 text-lg font-semibold;
+}
+.prose-note h2 a,
+.prose-note h3 a {
+  @apply no-underline text-fg;
+}
+.prose-note p {
+  @apply my-4;
+}
+.prose-note ul {
+  @apply my-4 list-disc space-y-1 pl-6;
+}
+.prose-note ol {
+  @apply my-4 list-decimal space-y-1 pl-6;
+}
+.prose-note a {
+  @apply text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent;
+}
+.prose-note strong {
+  @apply font-semibold text-fg;
+}
+.prose-note code:not(.shiki code) {
+  @apply rounded bg-muted px-1.5 py-0.5 font-mono text-[0.85em] text-fg;
+}
+.prose-note pre {
+  @apply my-5 overflow-x-auto rounded-lg border border-border p-4 text-sm;
+}
+.prose-note pre code {
+  @apply bg-transparent p-0;
+}
+.prose-note blockquote {
+  @apply my-5 rounded-r-md border-l-4 border-accent/60 bg-muted/50 py-2 pl-4 pr-3 text-muted-foreground;
+}
+.prose-note table {
+  @apply my-5 w-full border-collapse text-sm;
+}
+.prose-note thead {
+  @apply border-b border-border text-left;
+}
+.prose-note th {
+  @apply px-3 py-2 font-semibold;
+}
+.prose-note td {
+  @apply border-t border-border px-3 py-2 align-top;
+}
+.prose-note .table-scroll,
+.prose-note figure {
+  @apply overflow-x-auto;
+}
+
+/* wiki-links */
+.wiki-link {
+  @apply font-medium capitalize;
+}
+.wiki-planned {
+  @apply cursor-help text-muted-foreground underline decoration-dotted decoration-muted-foreground/50 no-underline;
+}
+.wiki-planned::after {
+  content: " ⌗";
+  @apply text-xs opacity-60;
+}
+
+/* mermaid diagram host */
+.mermaid-diagram {
+  @apply my-6 flex justify-center overflow-x-auto rounded-lg border border-border bg-surface p-4;
+}
+.mermaid-diagram svg {
+  @apply h-auto max-w-full;
+}

@@ -1,0 +1,32 @@
+# M3 lab — Vector pipeline (STUB, complete the TODOs). Ref: feature-009 §14.
+# Parses sources -> canonical schema -> Kafka; unparseable -> DLQ.
+
+[sources.syslog_in]
+type = "syslog"
+address = "0.0.0.0:5514"
+mode = "tcp"
+
+[sources.appjson_in]
+type = "file"
+include = ["/var/log/app/*.json"]
+
+[transforms.normalize]
+type = "remap"
+inputs = ["syslog_in", "appjson_in"]
+source = '''
+  # TODO(W10): parse per-source into neutral fields (user, src_ip, action, outcome, severity, ts)
+  # TODO(W10): map to canonical schema (see schema/canonical-event.schema.json)
+  # TODO(W10): route parse failures to the DLQ (set .__dropped = true and use a route)
+  # TODO(W11): redact secrets/PII (e.g., authorization headers, tokens)
+  .["@timestamp"] = format_timestamp!(now(), format: "%+")
+'''
+
+[sinks.kafka_normalized]
+type = "kafka"
+inputs = ["normalize"]
+bootstrap_servers = "kafka:9092"
+topic = "logs.normalized"
+encoding.codec = "json"
+
+# TODO(W10): add a DLQ sink (topic logs.dlq) for records that failed parsing,
+#            and a metric/internal_metrics source to expose parse-failure rate.
