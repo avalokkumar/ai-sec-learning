@@ -564,8 +564,11 @@ async function main() {
 
   const { metas, topicFiles, searchDocs } = await buildTopics();
   if (BLOCK_ERRORS.length) {
-    console.error(BLOCK_ERRORS.join("\n"));
-    throw new Error(`${BLOCK_ERRORS.length} malformed learning block(s)`);
+    const only = process.argv.find((a) => a.startsWith("--domain="))?.slice(9);
+    const mine = only ? BLOCK_ERRORS.filter((e) => e.startsWith(`BLOCK: ${only}/`)) : BLOCK_ERRORS;
+    if (mine.length) console.error(mine.join("\n"));
+    if (!process.argv.includes("--check")) throw new Error(`${BLOCK_ERRORS.length} malformed learning block(s)`);
+    if (mine.length) console.log(`[content] ${mine.length} malformed block(s) — fix before anything else`);
   }
   const domains = buildDomains(metas);
   const { weeks, sequence } = parseRoadmap(metas);
@@ -590,6 +593,33 @@ async function main() {
     trackableSlugs,
     sequence,
   });
+
+  // `--check`: validate only (no writes, safe to run concurrently) + report template minimums.
+  if (process.argv.includes("--check")) {
+    const only = process.argv.find((a) => a.startsWith("--domain="))?.slice(9);
+    let warns = 0;
+    for (const t of topicFiles) {
+      const p = t.payload as { slug: string; domain: string; html: string; pool: Question[]; flashcards: Flashcard[]; checks: Record<string, Question[]> };
+      if (only && p.domain !== only) continue;
+      const by = (d: string) => p.pool.filter((q) => q.difficulty === d).length;
+      const types = new Set(p.pool.map((q) => q.type));
+      const issues: string[] = [];
+      if (p.pool.length < 24) issues.push(`pool ${p.pool.length} < 24`);
+      for (const d of ["easy", "medium", "hard"]) if (by(d) < 6) issues.push(`${d} ${by(d)} < 6`);
+      for (const ty of ["single", "multi", "truefalse", "scenario"]) if (!types.has(ty as Question["type"])) issues.push(`no ${ty} question`);
+      if (Object.keys(p.checks).length < 4) issues.push(`only ${Object.keys(p.checks).length} inline checks`);
+      if (p.flashcards.length < 8) issues.push(`flashcards ${p.flashcards.length} < 8`);
+      if (!p.html.includes('class="lb-final"')) issues.push("no ```quiz final block");
+      if (!Buffer.from(p.html).includes("mindmap") && !/data-mermaid="[^"]+"/.test(p.html)) issues.push("no diagrams");
+      if (!p.html.includes("callout-feynman")) issues.push("no 'Explain it simply' callout");
+      if (!p.html.includes("<details>")) issues.push("no <details> Q&A");
+      const counts = `pool ${p.pool.length} (e${by("easy")}/m${by("medium")}/h${by("hard")}), cards ${p.flashcards.length}, checks ${Object.keys(p.checks).length}`;
+      if (issues.length) warns++;
+      console.log(`${issues.length ? "WARN" : "ok  "} ${p.domain}/${p.slug}: ${counts}${issues.length ? " :: " + issues.join("; ") : ""}`);
+    }
+    console.log(`[content] check done — ${warns} topic(s) below template minimums`);
+    return;
+  }
 
   // write
   fs.rmSync(OUT, { recursive: true, force: true });

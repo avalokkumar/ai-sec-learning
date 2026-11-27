@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { BrainCircuit, RotateCcw } from "lucide-react";
 import type { Question } from "@/types/content";
 import { Button } from "@/components/ui/button";
 import { QuestionCard } from "./question-card";
+import { rng, seedOf, shuffleOptions } from "@/lib/quiz";
 
 /** "Check yourself" — active recall right after a chunk. Answer, check, read the why. */
-export function InlineCheck({ questions }: { questions: Question[] }) {
+export function InlineCheck({ questions: authored }: { questions: Question[] }) {
+  // authors tend to put the right answer first; shuffle per question, stable across renders
+  const questions = useMemo(() => authored.map((q) => shuffleOptions(q, rng(seedOf(q.id)))), [authored]);
   const [answers, setAnswers] = useState<Record<string, number[]>>({});
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
 

@@ -39,6 +39,13 @@ export function rng(seed: number) {
   };
 }
 
+/** FNV-1a string hash → seed, for stable per-question shuffles. */
+export function seedOf(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+}
+
 export function shuffle<T>(xs: readonly T[], rand: () => number): T[] {
   const a = xs.slice();
   for (let i = a.length - 1; i > 0; i--) {
