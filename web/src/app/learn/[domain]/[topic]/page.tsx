@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BookOpen, CalendarDays, CheckCircle2, Clock, LayoutList } from "lucide-react";
+import { Award, BookOpen, BrainCircuit, CalendarDays, Clock, Layers, LayoutList } from "lucide-react";
 import {
   allTopicParams,
   getDomain,
@@ -15,6 +15,7 @@ import type { WikiLink } from "@/types/content";
 import { cn, DOMAIN_META, LEVEL_ORDER, levelBadgeClass } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MarkComplete } from "@/components/learn/mark-complete";
 import { NoteContent } from "@/components/content/note-content";
 import { ReaderShell } from "@/components/content/reader-shell";
 import { FocusToggle } from "@/components/content/focus-toggle";
@@ -176,16 +177,7 @@ export default function TopicPage({ params }: Params) {
           <div className="mb-3 flex items-start justify-between gap-4">
             <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">{topic.title}</h1>
             <div className="flex shrink-0 items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled
-                aria-label="Mark topic complete (coming soon)"
-                title="Progress tracking coming soon"
-              >
-                <CheckCircle2 />
-                <span className="hidden sm:inline">Mark complete</span>
-              </Button>
+              <MarkComplete slug={topic.slug} />
               <FontSwitcher />
               <FocusToggle />
             </div>
@@ -229,6 +221,20 @@ export default function TopicPage({ params }: Params) {
                 <dd>Week {topic.week}</dd>
               </div>
             )}
+            {topic.questionCount > 0 && (
+              <div className="flex items-center gap-1.5">
+                <BrainCircuit className="size-4" aria-hidden />
+                <dt className="sr-only">Questions</dt>
+                <dd>{topic.questionCount} questions</dd>
+              </div>
+            )}
+            {topic.flashcardCount > 0 && (
+              <div className="flex items-center gap-1.5">
+                <Layers className="size-4" aria-hidden />
+                <dt className="sr-only">Flashcards</dt>
+                <dd>{topic.flashcardCount} flashcards</dd>
+              </div>
+            )}
             {topic.sourceSpecs && (
               <div className="flex min-w-0 items-center gap-1.5">
                 <BookOpen className="size-4 shrink-0" aria-hidden />
@@ -240,7 +246,29 @@ export default function TopicPage({ params }: Params) {
         </header>
 
         {/* Body */}
-        <NoteContent html={topic.html} />
+        <NoteContent
+          html={topic.html}
+          blocks={{
+            slug: topic.slug,
+            title: topic.title,
+            checks: topic.checks,
+            pool: topic.pool,
+            flashcards: topic.flashcards,
+            animations: topic.animations,
+          }}
+        />
+
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 p-4">
+          <p className="text-sm">
+            Finished every topic in <strong>{meta?.label ?? topic.domain}</strong>? Prove it in the domain exam and earn a
+            certificate.
+          </p>
+          <Button asChild size="sm">
+            <Link href={`/exam/${topic.domain}`}>
+              <Award /> {meta?.label ?? topic.domain} exam
+            </Link>
+          </Button>
+        </div>
 
         {/* Prerequisites + Feeds into */}
         {(topic.prerequisites.length > 0 || topic.feedsInto.length > 0) && (

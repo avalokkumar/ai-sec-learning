@@ -1,20 +1,19 @@
-import { Dumbbell } from "lucide-react";
-import { ComingSoon } from "@/components/coming-soon";
+import { PracticeBoard } from "@/components/learn/practice-board";
 
 export const metadata = { title: "Practice — AI-Native Security Platform Engineer" };
 
 export default function PracticePage() {
   return (
-    <ComingSoon
-      icon={Dumbbell}
-      eyebrow="Retrieval over recognition"
-      title="Practice"
-      description="Active-recall drills and scenario questions per topic — the deliberate reps that move a concept from “I’ve read it” to “I can reason about it under pressure.”"
-      features={[
-        "Concept checks and short-answer prompts scoped to each topic",
-        "Scenario questions that mirror real platform-engineering decisions",
-        "Spaced repetition that surfaces what you’re about to forget",
-      ]}
-    />
+    <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
+      <header className="mb-8 max-w-reading">
+        <p className="text-xs font-semibold uppercase tracking-widest text-accent">Active recall</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Practice</h1>
+        <p className="mt-3 text-muted-foreground">
+          Untimed drills from every topic&apos;s question bank. Answer before you look, then read the explanation. Wrong
+          answers show you what to re-read.
+        </p>
+      </header>
+      <PracticeBoard />
+    </div>
   );
 }

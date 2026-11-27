@@ -46,6 +46,11 @@ export function allTopicParams(): { domain: string; topic: string }[] {
   return getIndex().topics.map((t) => ({ domain: t.domain, topic: t.slug }));
 }
 
+/** Every question from every topic in a domain — the domain exam pool. */
+export function domainPool(domain: string) {
+  return listTopicsByDomain(domain).flatMap((t) => getTopic(t.slug)?.pool ?? []);
+}
+
 // ---- domains ----
 export function listDomains(): Domain[] {
   return getIndex().domains;

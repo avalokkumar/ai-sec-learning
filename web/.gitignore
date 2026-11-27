@@ -38,3 +38,5 @@ next-env.d.ts
 # generated content (built from ../learning + ../planning by scripts/build-content-index.ts)
 /content-index/
 /public/search-index.json
+/public/learn-questions.json
+/public/learn-flashcards.json

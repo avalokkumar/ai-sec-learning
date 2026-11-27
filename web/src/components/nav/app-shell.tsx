@@ -16,6 +16,7 @@ import {
   PanelLeftClose,
   PanelLeft,
   Shield,
+  Award,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ const NAV = [
   { href: "/projects", label: "Projects", icon: FolderGit2 },
   { href: "/practice", label: "Practice", icon: Dumbbell },
   { href: "/revision", label: "Revision", icon: RefreshCw },
+  { href: "/exam", label: "Exams", icon: Award },
   { href: "/progress", label: "Progress", icon: BarChart3 },
 ];
 
@@ -98,7 +100,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {!focusMode && (
         <aside
           className={cn(
-            "sticky top-0 hidden h-screen shrink-0 flex-col gap-4 border-r border-border bg-surface p-3 lg:flex",
+            "sticky top-0 hidden h-screen shrink-0 flex-col gap-4 border-r border-border bg-surface p-3 lg:flex print:hidden",
             sidebarCollapsed ? "w-16" : "w-64"
           )}
         >
@@ -122,7 +124,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-bg/80 px-4 backdrop-blur">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-bg/80 px-4 backdrop-blur print:hidden">
           <Button
             variant="ghost"
             size="icon"

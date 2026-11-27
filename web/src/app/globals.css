@@ -147,6 +147,55 @@
   @apply overflow-x-auto;
 }
 
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+}
+
+/* learning blocks hydrated into the note: opt out of prose spacing */
+.prose-note :is(.lb-check, .lb-final, .lb-flashcards, .lb-anim) :is(p, ul, ol) {
+  @apply m-0;
+}
+
+/* callouts: `> **Explain it simply:** …` etc. (marked by the content pipeline) */
+.prose-note blockquote.callout {
+  @apply rounded-md border-l-4 py-3 pl-4 pr-4 text-fg;
+}
+.prose-note blockquote.callout > p:first-child {
+  @apply mt-0;
+}
+.prose-note blockquote.callout > p:last-child {
+  @apply mb-0;
+}
+.prose-note blockquote.callout-feynman {
+  @apply border-success/70 bg-success/[0.07];
+}
+.prose-note blockquote.callout-practice {
+  @apply border-accent/70 bg-accent/[0.07];
+}
+.prose-note blockquote.callout-warning {
+  @apply border-warn/70 bg-warn/[0.08];
+}
+.prose-note blockquote.callout-analogy {
+  @apply border-[hsl(280_60%_55%/0.7)] bg-[hsl(280_60%_55%/0.07)];
+}
+.prose-note blockquote.callout-survey {
+  @apply border-fg/30 bg-muted/60;
+}
+
+/* Q&A: <details><summary>question</summary> answer </details> */
+.prose-note details {
+  @apply my-3 rounded-md border border-border bg-surface px-4 py-2;
+}
+.prose-note details > summary {
+  @apply cursor-pointer select-none py-1 font-medium text-fg marker:text-accent;
+}
+.prose-note details[open] > summary {
+  @apply mb-2 border-b border-border pb-2;
+}
+
 /* wiki-links */
 .wiki-link {
   @apply font-medium capitalize;

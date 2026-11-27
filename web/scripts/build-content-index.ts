@@ -27,9 +27,15 @@ import rehypeStringify from "rehype-stringify";
 import rehypeShiki from "@shikijs/rehype";
 import GithubSlugger from "github-slugger";
 import readingTime from "reading-time";
+import { parse as parseYaml } from "yaml";
 import {
   ContentIndexSchema,
   TopicSchema,
+  QuestionSchema,
+  AnimationSchema,
+  type Question,
+  type Flashcard,
+  type Animation,
   type TopicMeta,
   type Domain,
   type Milestone,
@@ -162,6 +168,147 @@ function extractSections(body: string): Section[] {
   return out;
 }
 
+/**
+ * Learning blocks. Authored as fenced YAML in the note, next to the text they test:
+ *   ```quiz          inline "Check yourself" (rendered in place, also joins the final pool)
+ *   ```quiz final    final-quiz pool only (renders the final quiz launcher in place)
+ *   ```flashcards    front/back cards (rendered as a deck, feed the Leitner queue)
+ *   ```animation     step animation (nodes + steps)
+ * Each fence is swapped for a placeholder div the client hydrates. Malformed YAML fails the build.
+ */
+type RawQ = {
+  q: string;
+  type?: Question["type"];
+  difficulty?: Question["difficulty"];
+  scenario?: string;
+  options?: string[];
+  answer: number | number[] | boolean;
+  explain: string;
+};
+
+function normalizeQuestion(r: RawQ, id: string, defaultDifficulty: Question["difficulty"]): Question {
+  const type = r.type ?? (typeof r.answer === "boolean" ? "truefalse" : Array.isArray(r.answer) ? "multi" : "single");
+  const options = type === "truefalse" ? ["True", "False"] : r.options ?? [];
+  const answer = typeof r.answer === "boolean" ? [r.answer ? 0 : 1] : Array.isArray(r.answer) ? r.answer : [r.answer];
+  return QuestionSchema.parse({
+    id,
+    type,
+    difficulty: r.difficulty ?? defaultDifficulty,
+    scenario: r.scenario,
+    q: String(r.q).trim(),
+    options: options.map(String),
+    answer,
+    explain: String(r.explain ?? "").trim(),
+  });
+}
+
+/**
+ * Prose fields (q, explain, scenario, front, back) are single-line free text that routinely contains
+ * `: `, leading quotes or `#`, all of which break plain YAML scalars. Quote them before parsing.
+ * Values already fully quoted, or block scalars (| >), are left alone.
+ */
+const PROSE_KEY = /^(\s*(?:-\s+)?(?:q|explain|scenario|front|back):[ \t]+)(.+)$/;
+function quoteProse(src: string): string {
+  return src
+    .split("\n")
+    .map((line) => {
+      const m = line.match(PROSE_KEY);
+      if (!m) return line;
+      const v = m[2].trim();
+      if (/^[|>][-+]?$/.test(v)) return line;
+      if (/^".*"$/.test(v)) {
+        try {
+          JSON.parse(v);
+          return line;
+        } catch {
+          /* fall through: quote it */
+        }
+      }
+      return m[1] + JSON.stringify(v);
+    })
+    .join("\n");
+}
+
+function extractLearningBlocks(body: string, slug: string, where: string) {
+  const checks: Record<string, Question[]> = {};
+  const pool: Question[] = [];
+  const flashcards: Flashcard[] = [];
+  const animations: Record<string, Animation> = {};
+  let qn = 0;
+  let cn = 0;
+  let an = 0;
+  let fn = 0;
+  const md = body.replace(/```(quiz|flashcards|animation)([^\n]*)\n([\s\S]*?)```/g, (_all, kind: string, args: string, src: string) => {
+    const fail = (msg: string): never => {
+      throw new Error(`BLOCK: ${where} \`\`\`${kind}${args}: ${msg.split("\n").slice(0, 4).join(" | ")}`);
+    };
+    try {
+      return renderBlock(kind, args, src, fail);
+    } catch (e) {
+      BLOCK_ERRORS.push((e as Error).message);
+      return "";
+    }
+  });
+  return { md, checks, pool, flashcards, animations };
+
+  function renderBlock(kind: string, args: string, src: string, fail: (m: string) => never): string {
+    let data: unknown;
+    try {
+      data = parseYaml(kind === "animation" ? src : quoteProse(src));
+    } catch (e) {
+      fail(`bad YAML: ${(e as Error).message}`);
+    }
+    if (kind === "quiz") {
+      if (!Array.isArray(data)) fail("expected a YAML list of questions");
+      const final = args.trim() === "final";
+      const qs = (data as RawQ[]).map((r) => {
+        try {
+          return normalizeQuestion(r, `${slug}:q${++qn}`, final ? "medium" : "easy");
+        } catch (e) {
+          return fail((e as Error).message);
+        }
+      });
+      pool.push(...qs);
+      if (final) return `\n<div class="lb-final"></div>\n`;
+      const id = `c${++cn}`;
+      checks[id] = qs;
+      return `\n<div class="lb-check" data-id="${id}"></div>\n`;
+    }
+    if (kind === "flashcards") {
+      if (!Array.isArray(data)) fail("expected a YAML list of {front, back}");
+      for (const c of data as { front: string; back: string }[]) {
+        if (!c?.front || !c?.back) fail("each card needs front + back");
+        flashcards.push({ id: `${slug}:f${++fn}`, front: String(c.front), back: String(c.back) });
+      }
+      return `\n<div class="lb-flashcards"></div>\n`;
+    }
+    const parsed = AnimationSchema.safeParse(data);
+    if (!parsed.success) fail(parsed.error.message);
+    const anim = parsed.data!;
+    const ids = new Set(anim.nodes.map((n) => n.id));
+    for (const s of anim.steps) if (!ids.has(s.from) || !ids.has(s.to)) fail(`step ${s.from}->${s.to} uses unknown node`);
+    const id = `a${++an}`;
+    animations[id] = anim;
+    return `\n<div class="lb-anim" data-id="${id}"></div>\n`;
+  }
+}
+const BLOCK_ERRORS: string[] = [];
+
+/** Style marked blockquotes as callouts: `> **Explain it simply:** ...` etc. */
+const CALLOUTS: Record<string, string> = {
+  "Explain it simply": "feynman",
+  "In practice": "practice",
+  "Watch out": "warning",
+  "Analogy": "analogy",
+  "Survey": "survey",
+};
+function markCallouts(html: string): string {
+  return html.replace(/<blockquote>\s*<p><strong>([^<:]+):?<\/strong>/g, (all, label: string) => {
+    const kind = CALLOUTS[label.replace(/:$/, "").trim()];
+    return kind ? all.replace("<blockquote>", `<blockquote class="callout callout-${kind}">`) : all;
+  });
+}
+
 /** Mermaid fences are left as raw code for client render — pre-mark them. */
 function protectMermaid(md: string): string {
   // Convert ```mermaid blocks into a div the client picks up, preserving source verbatim.
@@ -191,7 +338,8 @@ async function buildTopics() {
       if (!fm["domain"] || !fm["target level"]) {
         throw new Error(`FIDELITY: ${domain}/${file} missing blockquote frontmatter (domain/target level)`);
       }
-      const body = noteBody(raw);
+      const blocks = extractLearningBlocks(noteBody(raw), slug, `${domain}/${file}`);
+      const body = blocks.md;
       const sections = extractSections(body);
       const diagramCount = (body.match(/```mermaid/g) ?? []).length;
       const rt = readingTime(body);
@@ -213,14 +361,24 @@ async function buildTopics() {
         readMins: Math.max(1, Math.round(rt.minutes)),
         wordCount: rt.words,
         sectionCount: sections.filter((s) => s.depth === 2).length,
+        questionCount: blocks.pool.length,
+        flashcardCount: blocks.flashcards.length,
       };
       metas.push(meta);
 
       // Render: protect mermaid, resolve wiki-links, then markdown -> html.
       const prepared = transformWikiLinks(protectMermaid(body));
-      const html = String(await processor.process(prepared));
+      const html = markCallouts(String(await processor.process(prepared)));
 
-      const payload = TopicSchema.parse({ ...meta, html, sections });
+      const payload = TopicSchema.parse({
+        ...meta,
+        html,
+        sections,
+        checks: blocks.checks,
+        pool: blocks.pool,
+        flashcards: blocks.flashcards,
+        animations: blocks.animations,
+      });
       topicFiles.push({ slug, payload });
 
       // search docs: topic + per-section
@@ -405,6 +563,10 @@ async function main() {
   }
 
   const { metas, topicFiles, searchDocs } = await buildTopics();
+  if (BLOCK_ERRORS.length) {
+    console.error(BLOCK_ERRORS.join("\n"));
+    throw new Error(`${BLOCK_ERRORS.length} malformed learning block(s)`);
+  }
   const domains = buildDomains(metas);
   const { weeks, sequence } = parseRoadmap(metas);
   const milestones = buildMilestones(weeks);
@@ -440,6 +602,17 @@ async function main() {
   const PUB = path.resolve(__dirname, "..", "public");
   fs.mkdirSync(PUB, { recursive: true });
   fs.writeFileSync(path.join(PUB, "search-index.json"), JSON.stringify(searchDocs, null, 0));
+  // Practice + Revision load these lazily on the client (too big to inline into every page).
+  const tag = (t: { slug: string; title: string; domain: string }) => ({ topicSlug: t.slug, topicTitle: t.title, domain: t.domain });
+  const payloads = topicFiles.map((t) => t.payload as { slug: string; title: string; domain: string; pool: Question[]; flashcards: Flashcard[] });
+  fs.writeFileSync(
+    path.join(PUB, "learn-questions.json"),
+    JSON.stringify(payloads.flatMap((t) => t.pool.map((q) => ({ ...q, ...tag(t) }))))
+  );
+  fs.writeFileSync(
+    path.join(PUB, "learn-flashcards.json"),
+    JSON.stringify(payloads.flatMap((t) => t.flashcards.map((c) => ({ ...c, ...tag(t) }))))
+  );
 
   console.log(
     `[content] OK — ${metas.length} topics, ${domains.length} domains, ${weeks.length} weeks, ${milestones.length} milestones, ${deps.length} dep-edges, ${searchDocs.length} search docs`

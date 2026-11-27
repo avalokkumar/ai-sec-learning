@@ -35,13 +35,74 @@ export const TopicMetaSchema = z.object({
   readMins: z.number(),
   wordCount: z.number(),
   sectionCount: z.number(),
+  questionCount: z.number(),
+  flashcardCount: z.number(),
 });
 export type TopicMeta = z.infer<typeof TopicMetaSchema>;
 
-/** Full topic payload (per-topic file): meta + rendered html + TOC. */
+// ---- learning blocks (authored as ```quiz / ```flashcards / ```animation fences in notes) ----
+
+export const DifficultySchema = z.enum(["easy", "medium", "hard"]);
+export type Difficulty = z.infer<typeof DifficultySchema>;
+
+export const QuestionSchema = z
+  .object({
+    id: z.string(), // stable: <slug>:q<n>
+    type: z.enum(["single", "multi", "truefalse", "scenario"]),
+    difficulty: DifficultySchema,
+    scenario: z.string().optional(),
+    q: z.string(),
+    options: z.array(z.string()),
+    answer: z.array(z.number()), // indexes into options (truefalse: [0]=True, [1]=False)
+    explain: z.string(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.answer.length === 0) ctx.addIssue({ code: "custom", message: `${v.id}: no answer` });
+    if (v.answer.some((a) => a < 0 || a >= v.options.length))
+      ctx.addIssue({ code: "custom", message: `${v.id}: answer index out of range` });
+    if ((v.type === "single" || v.type === "truefalse") && v.answer.length !== 1)
+      ctx.addIssue({ code: "custom", message: `${v.id}: ${v.type} needs exactly one answer` });
+    if (v.type === "scenario" && !v.scenario)
+      ctx.addIssue({ code: "custom", message: `${v.id}: scenario question needs a scenario` });
+  });
+export type Question = z.infer<typeof QuestionSchema>;
+
+export const FlashcardSchema = z.object({ id: z.string(), front: z.string(), back: z.string() });
+export type Flashcard = z.infer<typeof FlashcardSchema>;
+
+export const AnimationSchema = z.object({
+  title: z.string(),
+  nodes: z.array(
+    z.object({ id: z.string(), label: z.string(), x: z.number().min(0).max(100), y: z.number().min(0).max(100) })
+  ),
+  steps: z
+    .array(
+      z.object({
+        from: z.string(),
+        to: z.string(),
+        label: z.string(),
+        narration: z.string(),
+      })
+    )
+    .min(1),
+});
+export type Animation = z.infer<typeof AnimationSchema>;
+
+/** Rows of public/learn-questions.json + learn-flashcards.json (tagged with their topic). */
+export type TopicTag = { topicSlug: string; topicTitle: string; domain: string };
+export type TaggedQuestion = Question & TopicTag;
+export type TaggedFlashcard = Flashcard & TopicTag;
+
+/** Full topic payload (per-topic file): meta + rendered html + TOC + learning blocks. */
 export const TopicSchema = TopicMetaSchema.extend({
   html: z.string(),
   sections: z.array(SectionSchema),
+  /** inline checks, keyed by placeholder id */
+  checks: z.record(z.string(), z.array(QuestionSchema)),
+  /** whole-topic question pool for the final quiz (inline checks + ```quiz final blocks) */
+  pool: z.array(QuestionSchema),
+  flashcards: z.array(FlashcardSchema),
+  animations: z.record(z.string(), AnimationSchema),
 });
 export type Topic = z.infer<typeof TopicSchema>;
 
