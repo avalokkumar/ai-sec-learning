@@ -767,11 +767,11 @@ It narrows candidates to the right tenant, time range and doc type (relevance, s
 
 ## 13. References
 
-- **JSON Schema** (for structured retrieval metadata) — https://json-schema.org/specification
-- **OWASP Top 10 for LLM Applications** (indirect prompt injection via retrieval) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- **MCP specification** (exposing retrieval as a resource/tool) — https://modelcontextprotocol.io/specification/
-- **pgvector** — https://github.com/pgvector/pgvector
-- **FAISS** — https://faiss.ai/
+- **JSON Schema** (for structured retrieval metadata) — <https://json-schema.org/specification>
+- **OWASP Top 10 for LLM Applications** (indirect prompt injection via retrieval) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- **MCP specification** (exposing retrieval as a resource/tool) — <https://modelcontextprotocol.io/specification/>
+- **pgvector** — <https://github.com/pgvector/pgvector>
+- **FAISS** — <https://faiss.ai/>
 
 ## 14. Completion criteria
 
