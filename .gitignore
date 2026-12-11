@@ -1,3 +1,8 @@
 .DS_Store
 .playwright-mcp/
 *.png
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/

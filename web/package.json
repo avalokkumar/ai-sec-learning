@@ -2,10 +2,14 @@
   "name": "web",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "next dev",
-    "build": "NEXT_EXPORT=true next build",
-    "start": "next start",
+    "build": "cross-env NEXT_EXPORT=true next build",
+    "start": "npx --yes serve out",
     "lint": "next lint",
     "content": "tsx scripts/build-content-index.ts",
     "prebuild": "tsx scripts/build-content-index.ts",
@@ -62,6 +66,7 @@
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",
+    "cross-env": "^10.1.0",
     "eslint": "^8",
     "eslint-config-next": "14.2.35",
     "postcss": "^8",
