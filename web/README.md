@@ -263,13 +263,13 @@ pnpm build
 
 The generated site is written to `web/out/`. Deploy that directory to any static host.
 
-The repository-level [`vercel.json`](../vercel.json) uses:
+Set Vercel's **Root Directory** to `web`. The [`vercel.json`](../vercel.json) commands run from that directory:
 
-- Install: `corepack pnpm --dir web install --frozen-lockfile`
-- Build: `corepack pnpm --dir web build`
-- Output: `web/out`
+- Install: `corepack pnpm install --frozen-lockfile`
+- Build: `corepack pnpm build`
+- Output: `out`
 
-When deploying the repository to Vercel, use the repository root as the project root and keep the `vercel.json` configuration. No environment variables are required.
+The build script reads lesson content from the repository's sibling `learning/` and `planning/` directories. No environment variables are required.
 
 ## How the app uses content
 

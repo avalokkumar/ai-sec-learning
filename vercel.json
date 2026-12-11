@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "installCommand": "corepack pnpm --dir web install --frozen-lockfile",
-  "buildCommand": "corepack pnpm --dir web build",
-  "outputDirectory": "web/out"
+  "installCommand": "corepack pnpm install --frozen-lockfile",
+  "buildCommand": "corepack pnpm build",
+  "outputDirectory": "out"
 }
